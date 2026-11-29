@@ -1,6 +1,6 @@
 ---
 name: family-migration-story
-description: Turn family tree data (Turkish e-Devlet Alt-Üst Soy Belgesi PDF, a GEDCOM export from Ancestry/MyHeritage/FamilySearch, or a typed list of ancestors) into a deeply researched family history. Every ancestor's birthplace is researched in its own time from historical archives, census and yearbook data and academic papers, the findings go into a cited HTML report, and the result becomes a narrated documentary video on an animated map (Remotion, local open-source TTS; natural Turkish voice via yazgi-tts). Use this skill whenever someone shares a soy ağacı, family tree, ancestry or genealogy data and wants to know where their family came from, what their ancestors' villages were like, why they migrated (göç, mübadele, muhacir, exchange, emigration), or wants a family history report, story, map animation or video, even if they only say "research my family tree" or "soyağacımı araştır".
+description: Turn family tree data (Turkish e-Devlet Alt-Üst Soy Belgesi PDF, a GEDCOM export from Ancestry/MyHeritage/FamilySearch, or a typed list of ancestors) into a deeply researched family history. Every ancestor's birthplace is researched in its own time from historical archives, census and yearbook data and academic papers, the findings go into a cited HTML report, and the result becomes a narrated documentary video on an animated map (Remotion; narration made locally: natural Turkish voice via yazgi-tts, English and other languages via macOS `say` drafts, or the user's own recorded voice, one take per line). Use this skill whenever someone shares a soy ağacı, family tree, ancestry or genealogy data and wants to know where their family came from, what their ancestors' villages were like, why they migrated (göç, mübadele, muhacir, exchange, emigration), or wants a family history report, story, map animation or video, even if they only say "research my family tree" or "soyağacımı araştır".
 model: claude-opus-5-5
 effort: xhigh
 ---
@@ -26,7 +26,7 @@ From a family tree to (1) a research dossier with sources, (2) an HTML report, (
 
 Family trees hold names, dates and places of real, partly living people.
 - Research queries, API calls, page fetches and image searches contain **places, years and topics only**, never a person's name. The research scripts are built that way; keep your WebSearch/WebFetch queries the same.
-- Speech synthesis and speech recognition run locally (yazgi-tts, macOS `say`, faster-whisper). Don't send narration to a cloud TTS.
+- Speech synthesis and speech recognition run locally (yazgi-tts, macOS `say`, faster-whisper), and recorded narration stays in the project folder. Don't send narration text or recordings to a cloud service.
 - The report and the video contain family names. Keep them as local files; publish or upload only if the user asks.
 - Name-based record searches (passenger lists, archive name indexes, FamilySearch) need the user's explicit OK first. See the end of `references/archives-by-region.md`.
 
@@ -38,7 +38,10 @@ Family trees hold names, dates and places of real, partly living people.
    - anything else (spreadsheet, photo, text): write the JSON by hand, one person per entry with `father`/`mother` links.
 2. `python3 -I $SKILL/scripts/tree_tool.py validate familytree.json`, then `summary` to see the generations. Resolve `review` items and ERRORs with the user; WARNs about implausible parent ages are usually register artefacts worth mentioning.
 3. Ask for what isn't in the data and only the family knows: stories about origins, a ship, a trunk, why they moved. Record them in `oral_history`. One short question is enough; don't block on it.
-4. Settle the deliverables and language. The default is the report plus the video, in the user's language; Turkish narration uses yazgi-tts.
+4. Settle the deliverables, the language and the voice. The default is the report plus the video, in the user's language. Voice options:
+   - Turkish: yazgi-tts (natural local TTS).
+   - English and other languages: macOS `say` (fine for drafts; robotic for a finished film).
+   - The user's own voice (or a relative's): draft with `say`, then record one take per line from the exported script and swap them in with `--engine recorded`. Ask about this early; it changes how carefully the text must be frozen before recording.
 
 ## Phase 1: Deep research (the heart of it)
 
@@ -63,7 +66,7 @@ It shows the ancestry mix, people by generation, each place then and now with gr
 
 ## Phase 3: Story
 
-Read `references/story-guide.md`. Write the scenes into `video/src/data/story.json` (schema: `data-formats.md` §4): one interleaved timeline across all branches, life events, the world in the room, hedged wording for anything below `documented`, chapter cards, a closing scene with `origins` (`tree_tool.py origins`), and a credits scene. Show the user the outline (year, title, one line per scene) before synthesis.
+Read `references/story-guide.md`. Write the scenes into `video/src/data/story.json` (schema: `data-formats.md` §4): one interleaved timeline across all branches, life events, the world in the room, hedged wording for anything below `documented`, chapter cards, a closing scene with `origins` (`tree_tool.py origins`), and a credits scene. Show the user the outline (year, title, one line per scene) before synthesis. Set `meta.json` `lang` to the narration language (`en`, `en-GB`, `de`, `tr` …); it picks the default engine, voice and speech-check language.
 
 ## Phase 4: Video
 
@@ -73,8 +76,10 @@ zsh $SKILL/scripts/new_project.sh <work>/video
 zsh $SKILL/scripts/setup_tts.sh                          # once per machine
 # fill video/src/data/*.json, fetch images with commons_fetch.py
 npm run geo && npm run check
-npm run vo -- --engine yazgi --voice male-01             # or --engine say --voice <macOS voice>
-~/.cache/family-migration-story/venv/bin/python -I $SKILL/scripts/asr_check.py . --lang tr
+npm run vo -- --engine yazgi --voice male-01             # Turkish; English draft: --engine say --voice Samantha
+npm run script                                           # recorded voice: recording-script.md, one numbered line per take
+npm run vo -- --engine recorded --dir recordings         # recordings/<scene id>-<n>.m4a|wav|aiff|mp3; missing lines -> say placeholder
+~/.cache/family-migration-story/venv/bin/python -I $SKILL/scripts/asr_check.py . --lang tr   # or --lang en
 npx remotion still FamilyStory out/check/a.jpg --frame=<n> --scale=0.5   # look before rendering
 npm run render
 zsh $SKILL/scripts/deliver.sh out/master.mp4 out/<name>
@@ -82,6 +87,8 @@ zsh $SKILL/scripts/qa_video.sh out/<name>.mp4
 ```
 
 Look at stills from the busiest scenes (photo card plus facts, the origins bar, the credits) before the full render. Afterwards, send the 720p file (phone-sized), mention the 1080p one, and say what was not verified, such as how natural the voice sounds, which is the user's call.
+
+Recorded narration (details in `video-pipeline.md` §4): once the user approves the text, `npm run script` writes `recording-script.md` for the narrator. Each run of `--engine recorded` converts and trims the takes, re-times the film, and lists lines still on the placeholder voice; `npm run script -- --dir recordings` shows progress. Render drafts while recording is under way; the final render needs no placeholder warnings from `npm run check`. `setup_tts.sh --asr-only` installs just the speech check for non-Turkish films.
 
 ## Example
 
