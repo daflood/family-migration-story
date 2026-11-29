@@ -6,3 +6,9 @@ node_modules/
 *.ged
 !evals/**/*.ged
 soyagaci*.pdf
+# a video project's outputs and a narrator's recordings never belong here either
+out/
+public/vo/
+recordings/
+.vo-tmp/
+recording-script.md
