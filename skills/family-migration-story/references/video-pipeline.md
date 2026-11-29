@@ -39,19 +39,39 @@ npm run check    # story <-> data consistency (missing places/routes/images, lon
 
 ## 4. Voice
 
-Turkish, best quality (default):
+The engine and voice default from `meta.json` `lang`: Turkish uses yazgi, every other language uses macOS `say` with a voice for that language.
+
+Turkish, best quality:
 ```bash
 npm run vo -- --engine yazgi --voice male-01
 ```
-Other languages (macOS built-in voices, e.g. `say -v '?'` lists them; English "Samantha", German "Anna", Greek "Melina"):
+Other languages, or a quick draft in any language (macOS built-in voices, `say -v '?'` lists them; English "Samantha", British "Daniel", German "Anna", Greek "Melina"):
 ```bash
 npm run vo -- --engine say --voice Samantha
 ```
-Then check every line by ear-proxy (local Whisper):
+
+### Recorded narration (a person's own voice)
+
+Draft the whole film with `say` first, then replace the voice line by line:
+
+1. Freeze the narration text, then write the recording script:
+   ```bash
+   npm run script                       # recording-script.md: scenes in screen order, every line numbered with its file name
+   ```
+2. The narrator records one file per line, named after its line id `<scene id>-<n>` (the n-th line of that scene, from 1): `intro-1.m4a`, `intro-2.m4a`, `harbor-1.wav` … in one folder, e.g. `recordings/`. Accepted: `.wav .m4a .aiff .aif .mp3 .flac .caf`; a sorting prefix (`007_intro-1.m4a`) is ignored. A phone voice memo, QuickTime "New Audio Recording" or any DAW works; a quiet room and a steady distance to the microphone matter more than the microphone.
+3. Import and re-time:
+   ```bash
+   npm run vo -- --engine recorded --dir recordings
+   ```
+   Each take is converted to 48 kHz mono WAV, leading and trailing silence is trimmed conservatively (keeps 0.2 s before and 0.3 s after the voice; threshold `--trim-db -50`), and `timeline.json` is written exactly as for TTS. Lines with no recording yet get a `say` placeholder (`--placeholder-voice Samantha`) and are listed at the end of the run and by `npm run check`. If takes differ in level, the run says so; `--even-levels` brings every take to the median loudness (linear gain, peaks kept below -1 dBFS). Every run redoes all lines, so a re-recorded take (newest file wins) is always picked up; `--only id,id` redoes just those.
+4. Progress: `npm run script -- --dir recordings` marks each line recorded / not recorded yet / recorded before the text changed.
+
+Then check every line by ear-proxy (local Whisper; the language defaults to `meta.json` `lang`):
 ```bash
-~/.cache/family-migration-story/venv/bin/python -I $SKILL/scripts/asr_check.py . --lang tr
+zsh $SKILL/scripts/setup_tts.sh --asr-only     # once, if you don't need yazgi (speech check only, ~0.5 GB model)
+~/.cache/family-migration-story/venv/bin/python -I $SKILL/scripts/asr_check.py . --lang en
 ```
-For each flagged line, add a seed to `scripts/seeds.json` (`{"scene-2": 11}`) and run `npm run vo -- --engine yazgi --only scene-2`. After editing narration text: `npm run vo -- --engine yazgi --only <changed lines>`; after editing anything else only: `npm run vo -- --timeline-only`.
+For a recorded line that is flagged, listen first (the recogniser mishears names), then re-record it if a word is really missing. For each flagged yazgi line, add a seed to `scripts/seeds.json` (`{"scene-2": 11}`) and run `npm run vo -- --engine yazgi --only scene-2`. After editing narration text: `npm run vo -- --engine yazgi --only <changed lines>`; after editing anything else only: `npm run vo -- --timeline-only`.
 
 yazgi voices: male-01 … male-04, female-01 … female-04. male-01 held up best over long narration in testing; offer the user a short sample of two voices if they care.
 
@@ -88,3 +108,6 @@ Expect: integrated loudness about -16 LUFS; silences over 3.5 s only at chapter 
 | narration too quiet | the delivery encode normalises to -16 LUFS; the master is not normalised |
 | a line mispronounces a name | respell it phonetically in `say` (keep the real spelling in facts) and resynthesize that line |
 | `npm run check` says timeline stale | text changed after synthesis: `npm run vo -- --engine … --only <ids>` |
+| `npm run check` lists placeholder lines | those lines have no recording in the folder: check the file names against `npm run script -- --dir recordings` (the run also lists files that match no line id) |
+| a recorded line starts or ends too abruptly | the trim found the voice too late (very quiet start): lower the threshold, `--trim-db -60`, or leave more silence in the take |
+| a recorded line has a long silence inside | only the ends are trimmed; edit the take or record it again |

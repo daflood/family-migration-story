@@ -1,6 +1,7 @@
 // Check src/data/story.json against the other data files before spending time on TTS or rendering.
 // usage: node scripts/check-story.mjs
 import fs from "node:fs";
+import { lineList, readSources } from "./vo-files.mjs";
 
 const D = "src/data";
 const read = (f, d) => (fs.existsSync(`${D}/${f}`) ? JSON.parse(fs.readFileSync(`${D}/${f}`, "utf8")) : d);
@@ -103,6 +104,13 @@ const stale = story.filter((s, i) => {
   return !t || t.id !== s.id || t.lines.length !== (s.say || []).length || t.lines.some((l, k) => l.text !== s.say[k]);
 });
 if (stale.length) warn.push(`timeline.json is out of date for: ${stale.map((s) => s.id).join(", ")} (run npm run vo)`);
+// narration source: placeholder lines in a recorded film, recordings made before the text changed
+const vsrc = readSources();
+const allLines = lineList(story);
+const ph = allLines.filter((l) => vsrc[l.base]?.placeholder).map((l) => l.base);
+if (ph.length) warn.push(`${ph.length} of ${allLines.length} lines still use the placeholder voice (no recording yet): ${ph.join(", ")}`);
+const reRec = allLines.filter((l) => vsrc[l.base]?.engine === "recorded" && vsrc[l.base].text !== l.text).map((l) => l.base);
+if (reRec.length) warn.push(`recorded before the text changed, re-record: ${reRec.join(", ")}`);
 
 for (const e of err) console.log("ERROR", e);
 for (const w of warn) console.log("WARN ", w);

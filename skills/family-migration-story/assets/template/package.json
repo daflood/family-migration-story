@@ -28,6 +28,7 @@
     "geo": "node scripts/build-geo.mjs",
     "check": "node scripts/check-story.mjs",
     "vo": "node scripts/gen-vo.mjs",
+    "script": "node scripts/export-script.mjs",
     "render": "remotion render FamilyStory out/master.mp4 --codec=h264 --crf=18 --log=error",
     "still": "remotion still FamilyStory",
     "lint": "eslint src && tsc"

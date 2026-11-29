@@ -1,8 +1,11 @@
 # Listen to every narrated line with a local speech recogniser and flag lines whose transcript drifts
 # from the script (swallowed words, wrong stress on a name, a garbled date).
 #
-# usage: ~/.cache/family-migration-story/venv/bin/python -I asr_check.py <project-dir> [--lang tr] [--model small] [--min 0.86]
-# Flagged lines: regenerate them with another seed (scripts/seeds.json) via `node scripts/gen-vo.mjs --only id-n`.
+# Works the same for synthesized and recorded narration (it reads public/vo/<id>.wav).
+# usage: ~/.cache/family-migration-story/venv/bin/python -I asr_check.py <project-dir> [--lang en] [--model small] [--min 0.86]
+#   --lang defaults to "lang" in <project-dir>/src/data/meta.json (else en).
+# Flagged lines: yazgi: regenerate with another seed (scripts/seeds.json) via `node scripts/gen-vo.mjs --only id-n`;
+# recorded: listen, and re-record the line if a word is really missing (names and rare words are often misheard).
 import difflib, json, os, re, subprocess, sys
 
 import numpy as np
@@ -10,7 +13,10 @@ from faster_whisper import WhisperModel
 
 a = sys.argv[1:]
 opt = lambda k, d: a[a.index(k) + 1] if k in a else d
-proj, lang, model, thr = a[0], opt("--lang", "tr"), opt("--model", "small"), float(opt("--min", "0.86"))
+proj = a[0]
+_meta = os.path.join(proj, "src/data/meta.json")
+_lang = (json.load(open(_meta, encoding="utf-8")).get("lang") or "en") if os.path.exists(_meta) else "en"
+lang, model, thr = opt("--lang", _lang.split("-")[0].lower()), opt("--model", "small"), float(opt("--min", "0.86"))
 
 # Numbers are written as digits in the script but spoken as words: drop both sides' numbers before comparing.
 NUMW = {
