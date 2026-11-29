@@ -86,7 +86,7 @@ About 3-4 narration lines per person-generation pair works out to: ~25 people â†
 
 ## 8b. English narration notes (`say` placeholder, recorded voice)
 
-- A human narrator reads at about 140-160 words a minute; macOS `say` is a little faster. Expect the recorded film to run 5-15% longer than the `say` draft; `npm run vo -- --engine recorded` re-times everything.
+- A human narrator's pace differs from `say`'s, so the recorded film will not run exactly as long as the `say` draft; `npm run vo -- --engine recorded` re-times everything, so nothing else needs changing.
 - Write for the ear: one idea per line, 10-25 words, names introduced with a relationship ("your great-great-grandfather, Johann"). A narrator stumbles on long subordinate clauses that read fine on the page.
 - Dates and numbers as digits are fine for subtitles; a narrator reads them naturally. Write abbreviations out ("around 1760", not "c. 1760"; "County", "Saint"), since `say` reads them literally and a narrator may hesitate.
 - German and Gaelic place names: keep the real spelling in facts and captions; in a `say` draft, respell only if it is badly wrong. For a human narrator, add pronunciation notes to the exported `recording-script.md` (not to story.json, whose text becomes the subtitles).
