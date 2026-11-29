@@ -1,19 +1,31 @@
 {
   "name": "family-migration-story",
-  "owner": { "name": "Fatih Kadir Akın", "url": "https://github.com/f" },
+  "owner": {
+    "name": "Fatih Kadir Akın",
+    "url": "https://github.com/f"
+  },
   "metadata": {
-    "description": "Soy ağacından kaynaklı aile tarihi raporu ve seslendirmeli göç haritası videosu.",
+    "description": "Cited family-history report and narrated migration-map video from a family tree (English fork of f/family-migration-story).",
     "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "family-migration-story",
       "source": "./",
-      "description": "Soy ağacından kaynaklı bir aile tarihi araştırması, HTML rapor ve Türkçe seslendirmeli, animasyonlu harita videosu üretir.",
+      "description": "Researches a family tree place by place, writes a cited HTML report and makes a narrated, animated map video (macOS say drafts, your own recorded voice, or Turkish yazgi-tts).",
       "version": "1.0.0",
       "license": "MIT",
       "category": "productivity",
-      "keywords": ["soyağacı", "genealogy", "family-history", "e-devlet", "gedcom", "mübadele"]
+      "keywords": [
+        "soyağacı",
+        "genealogy",
+        "family-history",
+        "e-devlet",
+        "gedcom",
+        "mübadele",
+        "english",
+        "recorded-narration"
+      ]
     }
   ]
 }
