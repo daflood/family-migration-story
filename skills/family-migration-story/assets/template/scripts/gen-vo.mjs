@@ -19,7 +19,7 @@
 //   before and 0.3 s after the voice), and durations go into timeline.json exactly as for the TTS engines.
 //   Lines without a recording get a `say` placeholder (--placeholder-voice, default for the language) and are listed.
 //   --even-levels       bring every recorded line to the median loudness of the takes (linear gain, peak-safe)
-//   --trim-db -50       silence threshold for the trim in dB (lower = trims less)
+//   --trim-db -50       silence threshold for the trim in dB (lower = trims less; the run suggests a value if the room is noisy)
 //   Every run in this mode redoes all lines (or the --only ones), so a new or re-recorded take is always picked up.
 //
 // yazgi needs the venv from the skill's setup_tts.sh (or set FMS_TTS_PYTHON to a python that has yazgi-tts).
@@ -76,12 +76,21 @@ const lufs = (f) => {
   return { I: Number.isFinite(I) && I > -70 ? I : null, peak: Number.isFinite(peak) ? peak : null };
 };
 
+// RMS level (dB) of the first 0.25 s of a file, or of the last 0.25 s with end=true: an estimate of the room noise
+const edgeRms = (f, end) => {
+  const af = `${end ? "areverse," : ""}atrim=0:0.25,astats=metadata=0:reset=0`;
+  const err = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", f, "-af", af, "-f", "null", "-"], { encoding: "utf8" }).stderr || "";
+  const m = [...err.matchAll(/RMS level dB:\s+(-?[\d.]+|-inf)/g)].pop();
+  return m && m[1] !== "-inf" ? parseFloat(m[1]) : -120;
+};
+
 // Convert one human recording to .vo-tmp/<id>.wav: 48 kHz mono, conservative silence trim at both ends.
 const importRecording = (id, src) => {
   const raw = `.vo-tmp/${id}.raw.wav`, out = `.vo-tmp/${id}.wav`;
   execFileSync("ffmpeg", ["-y", "-v", "error", "-i", src, "-vn", "-ac", "1", "-ar", "48000", "-c:a", "pcm_s24le", raw]);
   const rawDur = dur(raw);
   if (!(rawDur > 0)) throw new Error(`${src}: no audio`);
+  const floor = Math.min(edgeRms(raw, false), edgeRms(raw, true));
   // trim the start, then reverse and trim the end; start_duration ignores clicks shorter than 30 ms
   const sr = (keep) => `silenceremove=start_periods=1:start_duration=0.03:start_threshold=${TRIM_DB}dB:start_silence=${keep}:detection=rms:window=0.02`;
   execFileSync("ffmpeg", ["-y", "-v", "error", "-i", raw, "-af", `${sr(0.2)},areverse,${sr(0.3)},areverse`, "-c:a", "pcm_s24le", out]);
@@ -94,7 +103,7 @@ const importRecording = (id, src) => {
     notes.push(`${id}: trimmed ${(rawDur - d).toFixed(1)} s of silence (${rawDur.toFixed(1)} s -> ${d.toFixed(1)} s); listen to public/vo/${id}.wav to be sure nothing was cut`);
   }
   fs.rmSync(raw);
-  return d;
+  return { d, cut: rawDur - d, floor };
 };
 
 if (!TIMELINE_ONLY) {
@@ -107,11 +116,24 @@ if (!TIMELINE_ONLY) {
     if (unknown.length) notes.push(`files in ${REC_DIR} that match no line id (typo? renumbered scene?): ${unknown.join(", ")}`);
     const rec = todo.filter((l) => found.has(l.base));
     const missing = todo.filter((l) => !found.has(l.base));
+    const uncut = [], floors = [];
     for (const l of rec) {
-      const d = importRecording(l.base, found.get(l.base));
-      sources[l.base] = { engine: "recorded", file: path.relative(process.cwd(), found.get(l.base)), text: l.text };
-      console.log(`${l.base}\t${d.toFixed(2)} s\t<- ${path.basename(found.get(l.base))}`);
+      const src = found.get(l.base), file = path.relative(process.cwd(), src), mtime = Math.round(fs.statSync(src).mtimeMs);
+      const { d, cut, floor } = importRecording(l.base, src);
+      floors.push(floor);
+      // keep the text as it was when this take was first imported, so a later text change is caught
+      const prev = sources[l.base];
+      const same = prev?.engine === "recorded" && prev.file === file && prev.mtime === mtime;
+      sources[l.base] = { engine: "recorded", file, mtime, text: same ? prev.text : l.text };
+      if (cut < 0.1) uncut.push(l.base);
+      console.log(`${l.base}\t${d.toFixed(2)} s\t(trimmed ${cut.toFixed(2)} s)\t<- ${path.basename(src)}`);
     }
+    // room noise near or above the trim threshold means silence is only partly trimmed
+    const fl = floors.filter((x) => x > -100).sort((a, b) => a - b), medFloor = fl.length ? fl[Math.floor(fl.length / 2)] : -120;
+    if (medFloor > TRIM_DB - 6 && medFloor < -25)
+      notes.push(`room noise in the takes is about ${medFloor.toFixed(0)} dB, close to or above the trim threshold (${TRIM_DB} dB), so silence at the ends may not be trimmed fully; try --trim-db ${Math.round(medFloor + 8)}`);
+    else if (uncut.length >= 2 && uncut.length >= rec.length / 2)
+      notes.push(`no silence was trimmed from ${uncut.length} of ${rec.length} takes (${uncut.slice(0, 6).join(", ")}${uncut.length > 6 ? ", …" : ""}); fine if they start and end right on the voice`);
     const lv = rec.map((l) => ({ id: l.base, ...lufs(`.vo-tmp/${l.base}.wav`) })).filter((x) => x.I !== null);
     // reference level: the median of every recorded line, including ones recorded earlier and not redone now (--only)
     const recIds = new Set(rec.map((l) => l.base));

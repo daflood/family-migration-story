@@ -110,4 +110,5 @@ Expect: integrated loudness about -16 LUFS; silences over 3.5 s only at chapter 
 | `npm run check` says timeline stale | text changed after synthesis: `npm run vo -- --engine … --only <ids>` |
 | `npm run check` lists placeholder lines | those lines have no recording in the folder: check the file names against `npm run script -- --dir recordings` (the run also lists files that match no line id) |
 | a recorded line starts or ends too abruptly | the trim found the voice too late (very quiet start): lower the threshold, `--trim-db -60`, or leave more silence in the take |
+| recorded lines keep dead air at the start or end (the run prints `trimmed 0.0x s`, or a note about room noise) | the room noise is near the -50 dB threshold: use the `--trim-db` value the note suggests (e.g. `-46`, or `-40` in a noisy room) |
 | a recorded line has a long silence inside | only the ends are trimmed; edit the take or record it again |
