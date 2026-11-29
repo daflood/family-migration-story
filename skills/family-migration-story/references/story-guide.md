@@ -1,6 +1,6 @@
 # Writing the story
 
-Contents: 1. What makes it work · 2. Structure · 3. Narration lines · 4. Saying how sure we are · 5. On-screen elements · 6. Images · 7. Length · 8. Turkish narration notes · 9. Review with the user
+Contents: 1. What makes it work · 2. Structure · 3. Narration lines · 4. Saying how sure we are · 5. On-screen elements · 6. Images · 7. Length · 8. Turkish narration notes · 8b. English narration notes · 9. Review with the user
 
 The video is a documentary about the viewer's own family, told on a moving map. The research gives the facts; the story decides the order, the voice and the feeling.
 
@@ -83,6 +83,15 @@ About 3-4 narration lines per person-generation pair works out to: ~25 people �
 - Foreign names: spell them as a Turkish reader would say them ("Tesaloniki", "Saraybosna"); keep the original spelling in facts and captions.
 - Apostrophes before suffixes are fine ("Selanik'ten").
 - After synthesis, `asr_check.py` flags lines where a word was swallowed; regenerate with another seed.
+
+## 8b. English narration notes (`say` placeholder, recorded voice)
+
+- A human narrator reads at about 140-160 words a minute; macOS `say` is a little faster. Expect the recorded film to run 5-15% longer than the `say` draft; `npm run vo -- --engine recorded` re-times everything.
+- Write for the ear: one idea per line, 10-25 words, names introduced with a relationship ("your great-great-grandfather, Johann"). A narrator stumbles on long subordinate clauses that read fine on the page.
+- Dates and numbers as digits are fine for subtitles; a narrator reads them naturally. Write abbreviations out ("around 1760", not "c. 1760"; "County", "Saint"), since `say` reads them literally and a narrator may hesitate.
+- German and Gaelic place names: keep the real spelling in facts and captions; in a `say` draft, respell only if it is badly wrong. For a human narrator, add pronunciation notes to the exported `recording-script.md` (not to story.json, whose text becomes the subtitles).
+- Freeze the text before recording: line ids are positional (`<scene>-<n>`), so adding or deleting a line renumbers the rest of that scene. `npm run script -- --dir recordings` and `npm run check` flag recordings made before the text changed.
+- After recording, `asr_check.py . --lang en` flags lines where the take does not match the script (a skipped sentence, a wrong date). Names are often misheard by the recogniser; listen before re-recording.
 
 ## 9. Review with the user
 

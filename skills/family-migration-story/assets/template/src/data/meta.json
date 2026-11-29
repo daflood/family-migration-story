@@ -1,12 +1,12 @@
 {
- "lang": "tr",
+ "lang": "en",
  "title": "",
  "ui": {
-  "route": "temsili güzergâh",
-  "sources": "Kaynaklar",
-  "publicDomain": "kamu malı",
-  "noRestrictions": "kısıtlama yok",
+  "route": "representative route",
+  "sources": "Sources",
+  "publicDomain": "public domain",
+  "noRestrictions": "no known restrictions",
   "commons": "Wikimedia Commons"
  },
- "sourcesText": "Aile bilgileri: …\nTarih bilgileri: ayrıntılı rapordaki kaynaklar.\nSeslendirme: … (yerel olarak üretildi). Harita: Natural Earth (bugünkü sınırlar). Noktalı yollar temsilidir."
+ "sourcesText": "Family records: …\nHistory: see the sources in the full report.\nNarration: … (recorded or generated locally). Map: Natural Earth (present-day borders). Dotted routes are representative."
 }

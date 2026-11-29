@@ -89,7 +89,7 @@ One file collects every place, every claim and every source. `render_report.py` 
 
 | file | what it holds |
 |---|---|
-| `meta.json` | `{"lang": "tr", "title": "...", "ui": {"route": "temsili güzergâh", "sources": "Kaynaklar", "publicDomain": "kamu malı", "noRestrictions": "kısıtlama yok", "commons": "Wikimedia Commons"}, "sourcesText": "Aile bilgileri: …\nSeslendirme: …"}` |
+| `meta.json` | `{"lang": "en", "title": "...", "ui": {"route": "representative route", "sources": "Sources", "publicDomain": "public domain", "noRestrictions": "no known restrictions", "commons": "Wikimedia Commons"}, "sourcesText": "Family records: …\nNarration: …"}`. `lang` (BCP-47: `en`, `en-GB`, `de`, `tr` …) sets upper-casing, number format, the default narration engine and voice (`tr` → yazgi; others → `say` with a voice for the language) and the `asr_check.py` language. Turkish UI strings: `{"route": "temsili güzergâh", "sources": "Kaynaklar", "publicDomain": "kamu malı", "noRestrictions": "kısıtlama yok", "commons": "Wikimedia Commons"}` |
 | `branches.json` | lineages and their colours: `{"selanik": {"label": "Baba tarafı · Selanik", "color": "#7fb1e6"}, …}`. Colour is optional; a palette fills it in. |
 | `places.json` | family places: `{"selanik": {"n": "Selanik", "c": [22.944, 40.64], "b": "selanik", "dx": 14, "dy": 10, "anchor": "start", "minor": false, "onlyFar": false, "zoomName": "…", "farName": "…"}}` |
 | `context.json` | `{"labels": [{"n": "İstanbul", "c": [28.98, 41.02], "dx": -14, "dy": -12, "anchor": "end", "minor": false, "onlyIn": ["scene-id"], "hideIn": []}], "seas": [{"n": "Ege Denizi", "c": [25.0, 38.9]}]}`: neighbouring cities for orientation, never family places |
@@ -98,6 +98,7 @@ One file collects every place, every claim and every source. `render_report.py` 
 | `credits.json` | written by `commons_fetch.py`: `{"key": {"file": "key.jpg", "title": "File:…", "author": "…", "license": "CC BY-SA 4.0", "page": "https://commons…", "w": 1800, "h": 1200}}` |
 | `geo.json` | written by `npm run geo` |
 | `timeline.json` | written by `npm run vo` |
+| `vo-sources.json` | written by `npm run vo`: where each line's audio came from (`say`, `yazgi`, `recorded` with the file, or a `say` placeholder), and the text at that time; read by `npm run check` and `npm run script` |
 
 Label offsets `dx`/`dy` are screen pixels from the dot; `anchor: "end"` puts the label left of the dot. When two family places are close (two neighbourhoods of one city), give one `minor: true` (shown only zoomed in) and add the city with `onlyFar: true`.
 
